@@ -11,6 +11,7 @@ class QuantizeSignalTests(unittest.TestCase):
         result = quantize_signal(signal, bits=3)
 
         self.assertEqual(result.interval_indices, [1, 5, 8])
+        self.assertEqual(result.level_indices, [0, 4, 7])
         self.assertEqual(result.encoded_values, ["000", "100", "111"])
         self.assertEqual(
             result.quantized_signal.samples,
@@ -21,12 +22,29 @@ class QuantizeSignalTests(unittest.TestCase):
             {8: 0.125, 3: 0.125, 10: -0.125},
         )
 
+    def test_three_bit_level_indices_match_binary_encodings(self):
+        signal = Signal({index: float(index) for index in range(8)})
+
+        result = quantize_signal(signal, bits=3)
+
+        self.assertEqual(result.level_indices, list(range(8)))
+        self.assertEqual(
+            result.encoded_values,
+            ["000", "001", "010", "011", "100", "101", "110", "111"],
+        )
+        self.assertEqual(
+            result.level_indices,
+            [int(encoded, 2) for encoded in result.encoded_values],
+        )
+        self.assertEqual(result.interval_indices, list(range(1, 9)))
+
     def test_levels_use_fixed_width_encoding_and_clamp_maximum(self):
         signal = Signal({5: -1.0, 2: -0.5, 9: 0.0, 1: 0.5, 7: 1.0})
 
         result = quantize_signal(signal, levels=4)
 
         self.assertEqual(result.interval_indices, [1, 2, 3, 4, 4])
+        self.assertEqual(result.level_indices, [0, 1, 2, 3, 3])
         self.assertEqual(result.encoded_values, ["00", "01", "10", "11", "11"])
         self.assertEqual(
             result.quantized_signal.samples,
@@ -43,6 +61,7 @@ class QuantizeSignalTests(unittest.TestCase):
         result = quantize_signal(signal, levels=4)
 
         self.assertEqual(result.interval_indices, [1, 1])
+        self.assertEqual(result.level_indices, [0, 0])
         self.assertEqual(result.encoded_values, ["00", "00"])
         self.assertEqual(result.quantized_signal.samples, {4: 2.5, 0: 2.5})
         self.assertEqual(result.quantization_error.samples, {4: 0.0, 0: 0.0})

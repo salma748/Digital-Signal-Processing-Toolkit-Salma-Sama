@@ -86,14 +86,14 @@ class SignalQuantizationWindow(tk.Toplevel):
         results.rowconfigure(0, weight=1)
         results.columnconfigure(0, weight=1)
 
-        columns = ("sample_index", "input", "interval", "encoded", "quantized", "error")
+        columns = ("sample_index", "input", "level", "encoded", "quantized", "error")
         self.results_tree = ttk.Treeview(
             results, columns=columns, show="headings", height=18
         )
         headings = (
             ("sample_index", "Index", 55),
             ("input", "Input", 80),
-            ("interval", "Interval", 65),
+            ("level", "Level", 65),
             ("encoded", "Encoded", 72),
             ("quantized", "Quantized", 85),
             ("error", "Error", 80),
@@ -115,8 +115,12 @@ class SignalQuantizationWindow(tk.Toplevel):
         vertical_scroll.grid(row=0, column=1, sticky="ns")
         horizontal_scroll.grid(row=1, column=0, sticky="ew")
 
-        self.plot_panel = PlotPanel(body)
-        self.plot_panel.grid(row=0, column=1, sticky="nsew")
+        self.plot_tabs = ttk.Notebook(body)
+        self.plot_tabs.grid(row=0, column=1, sticky="nsew")
+        self.plot_panel = PlotPanel(self.plot_tabs, title="")
+        self.error_plot_panel = PlotPanel(self.plot_tabs, title="")
+        self.plot_tabs.add(self.plot_panel, text="Signal Comparison")
+        self.plot_tabs.add(self.error_plot_panel, text="Quantization Error")
 
         ttk.Label(outer, textvariable=self.status_var, relief=tk.SUNKEN, padding=4).grid(
             row=3, column=0, sticky="ew", pady=(8, 0)
@@ -171,9 +175,9 @@ class SignalQuantizationWindow(tk.Toplevel):
             return
 
         self._clear_results()
-        for (sample_index, input_value), interval, encoded in zip(
+        for (sample_index, input_value), level, encoded in zip(
             self.signal.samples.items(),
-            result.interval_indices,
+            result.level_indices,
             result.encoded_values,
         ):
             self.results_tree.insert(
@@ -182,7 +186,7 @@ class SignalQuantizationWindow(tk.Toplevel):
                 values=(
                     sample_index,
                     f"{input_value:.6g}",
-                    interval,
+                    level,
                     encoded,
                     f"{result.quantized_signal.samples[sample_index]:.6g}",
                     f"{result.quantization_error.samples[sample_index]:.6g}",
@@ -197,8 +201,10 @@ class SignalQuantizationWindow(tk.Toplevel):
                 ],
                 "Original and quantized signals",
             )
+            self.error_plot_panel.show_quantization_error(result.quantization_error)
         else:
             self.plot_panel.show_message("The loaded signal has no samples.")
+            self.error_plot_panel.show_message("The loaded signal has no samples.")
 
         mode = "bits" if self.mode_var.get() == "bits" else "levels"
         self.status_var.set(
@@ -209,6 +215,9 @@ class SignalQuantizationWindow(tk.Toplevel):
         for item in self.results_tree.get_children():
             self.results_tree.delete(item)
         self.plot_panel.show_message("Load a signal and run quantization to see results.")
+        self.error_plot_panel.show_message(
+            "Load a signal and run quantization to see results."
+        )
 
     def _show_validation_error(self, message):
         self.status_var.set(message)
