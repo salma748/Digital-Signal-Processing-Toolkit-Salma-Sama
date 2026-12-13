@@ -67,7 +67,8 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
+
 ## Contributors
 
-- Salma
-- Sama
+Salma Mohamed Hafez Mahmoud
+Sama Mohamed Ali El Shourbagy

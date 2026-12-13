@@ -11,6 +11,11 @@ class QuantizationResult:
 	quantized_signal: Signal
 	quantization_error: Signal
 
+	@property
+	def level_indices(self) -> list[int]:
+		"""Return the zero-based level index for each one-based interval."""
+		return [interval - 1 for interval in self.interval_indices]
+
 
 def quantize_signal(
 	signal: Signal,
@@ -22,10 +27,10 @@ def quantize_signal(
 
 	The range is the signal's minimum-to-maximum value, split into equal-width
 	intervals. Samples reconstruct to interval midpoints; error is reconstructed
-	minus original. Interval labels are one-based and the maximum maps
-	to the final interval. Encoded values are zero-padded binary strings for
-	the corresponding zero-based level. A constant signal reconstructs exactly
-	to its value in interval one.
+	minus original. Interval indices are one-based and the maximum maps to the
+	final interval. The corresponding level indices are zero-based, matching
+	the zero-padded binary encodings. A constant signal reconstructs exactly to
+	its value at level zero.
 
 	Output lists follow the sample dictionary's iteration order. Quantized and
 	error outputs are Signals, so their original sample indices are retained.

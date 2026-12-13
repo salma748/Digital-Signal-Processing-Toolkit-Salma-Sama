@@ -3,6 +3,7 @@ from tkinter import ttk
 
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 
 from core.signal_plotter import draw_signals
 from models.signal import Signal
@@ -10,8 +11,8 @@ from models.signal import Signal
 
 class PlotPanel(ttk.LabelFrame):
 
-    def __init__(self, parent):
-        super().__init__(parent, text=" Signal plot ", padding=6)
+    def __init__(self, parent, title=" Signal plot "):
+        super().__init__(parent, text=title, padding=6)
 
         self.figure = Figure(figsize=(7, 5), dpi=100)
         self.canvas = FigureCanvasTkAgg(self.figure, master=self)
@@ -34,6 +35,22 @@ class PlotPanel(ttk.LabelFrame):
         self.figure.clear()
         ax = self.figure.add_subplot(111)
         draw_signals(ax, labeled_signals, title)
+        self._redraw()
+
+    def show_quantization_error(self, error_signal: Signal):
+        self.figure.clear()
+        ax = self.figure.add_subplot(111)
+        samples = sorted(error_signal.samples.items())
+        indices = [index for index, _ in samples]
+        errors = [error for _, error in samples]
+
+        ax.plot(indices, errors, marker="o", linestyle="-")
+        ax.axhline(0, color="black", linewidth=1)
+        ax.set_title("Quantization Error")
+        ax.set_xlabel("Sample Index (n)")
+        ax.set_ylabel("Quantization Error")
+        ax.grid(True)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         self._redraw()
 
     def show_operation(self, inputs: list[tuple[str, Signal]], result: Signal, result_title: str):
